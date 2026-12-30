@@ -2,6 +2,7 @@ include AGENTS.md APPLICATIONS.md CITATION.cff LICENSE NOTICE.md README.md
 include docs/MODEL.md examples/check_export.py
 include tests/test_onnx.py
 include evidence/triplet.json evidence/apple-probe.json
+include evidence/README.md evidence/mobilenetv2.csv
 include formal/README.md formal/check.py formal/lakefile.toml formal/lean-toolchain
 include formal/Audit.lean formal/Count.lean formal/Endpoints.lean formal/Floor.lean
 include formal/Kernel.lean formal/RoundAudit.lean formal/Rounding.lean formal/Verify.lean

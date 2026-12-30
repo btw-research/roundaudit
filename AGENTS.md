@@ -13,9 +13,10 @@ the discrepancy they care about, keep the weights private and stop there.
 - **Which layers deserve a comparison?** [Scan the export](#integrate-a-model-export)
   locally. Return coverage gaps and graph indices. A possible overflow
   is a reason to measure a layer on real inputs.
-- **Did the migration preserve predictions?** This requires a separate
-  comparison of the real model on identical inputs. Neither check above
-  can sign off on deployment.
+- **Did the migration preserve predictions?** Compare the real model on
+  identical inputs. In the [MobileNet V2 comparison](evidence/README.md)
+  we checked input hashes before counting disagreements. Use your own
+  representative inputs and ground truth to measure accuracy.
 
 Start at the repository root. Use [applications](APPLICATIONS.md) to find
 the relevant evidence. Keep observed outputs, model risks and theorems
@@ -186,8 +187,8 @@ and [axiom checks](formal/check.py). Lean does not verify the parser or CPU.
 
 Record revision, CPU and visible features, OS, package versions, provider,
 inputs, both observed arrays, predictions and status. Keep reruns, models,
-weights and user data outside the repository. Preserve the four original
-[records](evidence/). Identify a runtime instruction only with separate
+weights and user data outside the repository. Preserve the four probe
+records and [image comparison](evidence/README.md). Identify a runtime instruction only with separate
 trace evidence.
 
 Credit Nick Oak and retain the OpenAI Codex disclosure. Follow

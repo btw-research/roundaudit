@@ -7,9 +7,18 @@ model for layers worth comparing across machines.
 
 ## Why this exists
 
-Suppose you move an image classifier to a new server. You give it the same
-picture and get a different score. Before you share the model or start
-debugging every layer, try a calculation whose answer you already know.
+Move an image classifier to a new CPU and it can give the same picture
+a different label. **How often?** In [our MobileNet V2 test](evidence/README.md),
+an Intel Xeon and an Apple M4 Pro picked different top classes for
+**30 of 100 images** despite identical inputs. When we changed the weight
+encoding in the Xeon’s copy of the model while keeping the values the
+same, the two agreed on all 100. [These counts](evidence/mobilenetv2.csv)
+measure agreement on this sample. They don’t tell us which prediction was
+correct or how often other models will disagree.
+
+Before debugging every layer, try a calculation whose answer you already
+know. [ONNX Runtime documents](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html#when-and-why-do-i-need-to-try-u8u8)
+how some CPU instructions can clip an intermediate sum.
 
 RoundAudit multiplies each of three numbers by 127, adds the products,
 then divides by 256 and rounds. Both `[255, 255, 0]` and `[255, 0, 255]`
@@ -18,7 +27,7 @@ Runtime returned **128** for the first input and **253** for the second.
 
 A runtime maintainer can investigate that arithmetic mismatch with just
 this program and three bytes of input. Your model stays private. Finding
-the cause of the changed score still takes a comparison on the model itself.
+the cause of a changed prediction still takes a comparison on the model itself.
 
 ## What's inside
 
@@ -27,7 +36,7 @@ the cause of the changed score still takes a comparison on the model itself.
 - The [model scanner](docs/MODEL.md) reads a local model without running it.
   It lists layers where an intermediate sum could overflow and can write
   a separate model for comparison.
-- [Recorded runs](evidence/) show where the discrepancy appeared.
+- [Recorded runs](#recorded-results) show where the three-byte test differed.
   [Lean 4 proofs](formal/README.md) establish the arithmetic limits and
   when rounding rules disagree. The actual CPU instructions remain unknown.
 

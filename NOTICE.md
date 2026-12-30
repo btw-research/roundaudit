@@ -33,7 +33,9 @@ link to the source and license, and indicate changes. Code snippets use
 the software terms above.
 
 The four JSON files in `evidence/` record numerical observations from
-RoundAudit. No exclusive rights are asserted over the underlying facts.
+RoundAudit. The [MobileNet V2 comparison](evidence/README.md) reports
+results on a sample from [Imagenette](https://github.com/fastai/imagenette).
+No exclusive rights are asserted over the underlying facts.
 
 ## Upstream work
 

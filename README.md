@@ -1,34 +1,51 @@
 # RoundAudit
 
-**A three-byte test for INT8 inference on different CPUs.** Run this ONNX
-Runtime probe on both machines before moving a model. On one Xeon, swapping
-two input bytes kept the dot product identical and changed the output from
-**128 to 253**.
-
-## What's inside
-
-- The [Python probe](src/roundaudit_onnx.py) compares two inputs with the
-  same exact dot product on one CPU `QLinearMatMul`. The [model scanner](docs/MODEL.md)
-  flags pairs that could exceed signed 16 bits in supported ONNX graphs.
-- [Four recorded runs](evidence/) cover two Xeon configurations and an
-  Apple M4 Pro. One Xeon also ran a smaller input as a control.
-- [Lean 4 proofs](formal/README.md) give the exact range test for two
-  products and count disagreements between rounding rules. Identifying
-  the kernel that ran takes separate evidence.
-
-[Which check fits my problem?](APPLICATIONS.md) · [Integration guide](AGENTS.md)
+**RoundAudit is a Python tool for finding 8-bit arithmetic errors in
+ONNX Runtime on CPUs.** It checks one matrix multiplication against the
+exact answer without needing a model. It can also scan your own INT8
+model for layers worth comparing across machines.
 
 ## Why this exists
 
-The second Xeon and the M4 Pro gave **253 twice**. A processor name alone
-won’t tell you what to expect. If you see the split, you can give a runtime
-engineer a reproducer without sharing a model.
+Suppose you move an image classifier to a new server. You give it the same
+picture and get a different score. Before you share the model or start
+debugging every layer, try a calculation whose answer you already know.
+
+RoundAudit multiplies each of three numbers by 127, adds the products,
+then divides by 256 and rounds. Both `[255, 255, 0]` and `[255, 0, 255]`
+should give **253**. In [one recorded run](evidence/triplet.json), ONNX
+Runtime returned **128** for the first input and **253** for the second.
+
+A runtime maintainer can investigate that arithmetic mismatch with just
+this program and three bytes of input. Your model stays private. Finding
+the cause of the changed score still takes a comparison on the model itself.
+
+## What's inside
+
+- The [Python command and library](src/roundaudit_onnx.py) run the test
+  and compare the CPU outputs with exact arithmetic.
+- The [model scanner](docs/MODEL.md) reads a local model without running it.
+  It lists layers where an intermediate sum could overflow and can write
+  a separate model for comparison.
+- [Recorded runs](evidence/) show where the discrepancy appeared.
+  [Lean 4 proofs](formal/README.md) establish the arithmetic limits and
+  when rounding rules disagree. The actual CPU instructions remain unknown.
+
+[Which check fits my problem?](APPLICATIONS.md) · [Integration guide](AGENTS.md)
 
 ## Where could 128 come from?
 
-All three weights are 127. Both dot products equal 64,770. Divide by 256
-and round to get 253. Now suppose the CPU adds the first two products in
-a signed 16-bit lane and clamps that sum before adding the third.
+An INT8 model stores numbers in eight bits to save space. A layer can
+multiply these small numbers, add the products and scale the result back
+down to fit in a byte. The intermediate sums need more room.
+
+Our test multiplies one row by one column (`QLinearMatMul`). The exact
+sum is `(255 + 255) × 127 = 64,770` in both cases. The column contains
+three identical weights, so the order of the inputs cannot change the sum.
+
+Now suppose the CPU adds the first two products in a signed 16-bit slot.
+Its largest value is 32,767. If the CPU clips the pair to that limit
+before adding the third product, the order matters.
 
 ```text
 input           first pair     clamp       add third     ÷ 256, round
@@ -36,8 +53,9 @@ input           first pair     clamp       add third     ÷ 256, round
 [255,  0,255]     32,385   →   32,385   →    64,770   →       253
 ```
 
-Each product fits. Only the first row needs a clamp. Changing
-the final rounding rule alone could never give two answers for 64,770.
+Each product fits. Only the first pair in the top row gets clipped.
+This explains how the pattern can arise. To establish what ran on a
+particular CPU, you would need an instruction trace.
 
 ## Run the probe
 
@@ -51,10 +69,18 @@ python -m pip install '.[onnx]'
 roundaudit-onnx --probe
 ```
 
-Read the JSON arrays in the row order above. The `native` graph stores
-signed weights of 127 with zero point 0. The `unsigned` control stores
-255 with zero point 128. Subtract the zero point and both give 127.
-Changing the storage can change the kernel the runtime selects.
+Look for three lists of numbers in the JSON output. The entries follow
+the input order in the table above.
+
+| Field | What it tells you |
+|---|---|
+| `expected` | The exact answer for each input, `[253, 253]`. |
+| `native` | What the CPU returned with signed weights. |
+| `unsigned` | What the CPU returned with the same weights encoded as unsigned bytes. |
+
+The signed version stores 127. The unsigned version stores 255 and
+subtracts 128, giving the same weight. Changing the storage can make
+the runtime choose a different implementation.
 
 - If both arrays equal `expected` (`[253, 253]`), this test agrees with
   the exact calculation. Check your actual graph next.
@@ -74,10 +100,17 @@ file without running it.
 roundaudit-onnx model.onnx --require-clear
 ```
 
-Check `complete` and `screened` before reading `exposed`. Only explicit
-`QLinearConv` and `QLinearMatMul` nodes count. A graph with only unsigned
-targets can return 0 with no signed pairs checked. See the
-[coverage rules and control command](docs/MODEL.md).
+Only explicit quantized convolution (`QLinearConv`) and matrix multiplication
+(`QLinearMatMul`) nodes are in scope. The pair check needs constant signed
+weights. If `complete` is false or `screened` is zero, stop and inspect
+[coverage](docs/MODEL.md). Even exit code 0 can mean the graph contained
+only unsigned targets.
+
+Otherwise, look up each `exposed` node by its graph index. Compare those
+layers on both machines with the same real inputs. A flagged pair could
+overflow for *some* inputs. Your data may never trigger it. To test whether
+weight storage matters, [make a comparison copy](docs/MODEL.md#make-a-control)
+and keep the original intact.
 
 ## Recorded results
 
@@ -90,10 +123,9 @@ The exact reference is `[253, 253]` for both storage choices.
 | [Xeon, AVX-512 VNNI visible](evidence/xeon-vnni.json) | `[253, 253]` | `[253, 253]` |
 | [Apple M4 Pro](evidence/apple-probe.json) | `[253, 253]` | `[253, 253]` |
 
-The host notes describe two Linux x86-64 VMs and macOS 15.4.1 on arm64.
-The first VM reported AVX2 and AVX-512BW. The second reported a 3.10 GHz
-Xeon and used Python 3.12.3. The JSON records the runtime and outputs.
-Your installation may resolve a different version.
+Run the test on the hosts you plan to use. Save the runtime version and
+CPU features alongside each result. Even a perfect match here leaves
+other layer shapes and your model’s actual predictions to check.
 
 ## When does a pair fit?
 
@@ -120,7 +152,7 @@ roundaudit-onnx --probe --input 128 128 0
 python -m unittest discover -s tests -v
 ```
 
-Expect `[127, 127]` for both graphs, as in the [changed Xeon run](evidence/xeon-vnni-control.json).
+Expect `[127, 127]` for both graphs, as in the [smaller-input control](evidence/xeon-vnni-control.json).
 The [tests](tests/test_onnx.py) independently check all 65,536 weight pairs
 at the four input corners. Try [the model export example](examples/check_export.py).
 [AGENTS.md](AGENTS.md) covers integration, package checks and Lean replay.

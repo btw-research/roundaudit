@@ -1,7 +1,25 @@
 # Working with RoundAudit
 
-Start at the repository root. Choose a [question](APPLICATIONS.md).
-Report observed CPU outputs, static model risks and proved facts separately.
+A team moving a model to a different CPU needs to know which calculation
+changed and what to test next. Aim for the smallest example they can share
+without disclosing their model. If the three-byte test already reproduces
+the discrepancy they care about, keep the weights private and stop there.
+
+## Choose the question before you run anything
+
+- **Did this CPU disagree with exact arithmetic?** Run the probe. Return
+  the input, expected and observed arrays, unsigned control, runtime
+  version and host features. A match covers just that operation and shape.
+- **Which layers deserve a comparison?** [Scan the export](#integrate-a-model-export)
+  locally. Return coverage gaps and graph indices. A possible overflow
+  is a reason to measure a layer on real inputs.
+- **Did the migration preserve predictions?** This requires a separate
+  comparison of the real model on identical inputs. Neither check above
+  can sign off on deployment.
+
+Start at the repository root. Use [applications](APPLICATIONS.md) to find
+the relevant evidence. Keep observed outputs, model risks and theorems
+separate in your report.
 
 ## Install and establish a baseline
 

@@ -1,0 +1,12 @@
+name = "byteprojections"
+version = "0.1.0"
+defaultTargets = ["Progressions"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.19.0"
+
+[[lean_lib]]
+name = "Progressions"
+roots = ["Progressions", "Supply", "Policies", "Bracket", "Pairs"]

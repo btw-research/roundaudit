@@ -1,0 +1,31 @@
+{
+  "onnxruntime": "1.32.0",
+  "provider": "CPUExecutionProvider",
+  "inputs": [
+    [
+      255,
+      255,
+      0
+    ],
+    [
+      255,
+      0,
+      255
+    ]
+  ],
+  "math_accumulator": 64770,
+  "expected": [
+    253,
+    253
+  ],
+  "scope": "one 1x3 by 3x1 QLinearMatMul on this process",
+  "native": [
+    253,
+    253
+  ],
+  "unsigned": [
+    253,
+    253
+  ],
+  "observed_pair_pattern": false
+}

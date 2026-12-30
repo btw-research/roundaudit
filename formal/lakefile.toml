@@ -1,0 +1,7 @@
+name = "roundaudit"
+version = "0.1.0"
+defaultTargets = ["RoundAudit"]
+
+[[lean_lib]]
+name = "RoundAudit"
+roots = ["RoundAudit", "Rounding", "Kernel", "Endpoints", "Floor", "Count", "Audit"]

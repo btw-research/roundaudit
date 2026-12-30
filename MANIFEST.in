@@ -1,0 +1,10 @@
+include AGENTS.md CITATION.cff LICENSE MODEL.md NOTICE.md README.md
+include tests/test_onnx.py
+include evidence/triplet.json evidence/apple-probe.json
+include formal/README.md formal/check.py formal/lakefile.toml formal/lean-toolchain
+include formal/Audit.lean formal/Count.lean formal/Endpoints.lean formal/Floor.lean
+include formal/Kernel.lean formal/RoundAudit.lean formal/Rounding.lean formal/Verify.lean
+include formal/Reach/lake-manifest.json formal/Reach/lakefile.toml formal/Reach/lean-toolchain
+include formal/Reach/Bracket.lean formal/Reach/Pairs.lean formal/Reach/Policies.lean
+include formal/Reach/Progressions.lean formal/Reach/Supply.lean formal/Reach/Verify.lean
+include evidence/xeon-vnni.json evidence/xeon-vnni-control.json

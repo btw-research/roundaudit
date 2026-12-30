@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roundaudit"
+version = "0.2.0"
+description = "Probe INT8 QLinearMatMul on the ONNX Runtime CPU provider"
+authors = [{name = "Nick Oak"}]
+readme = "README.md"
+requires-python = ">=3.10"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "NOTICE.md"]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+onnx = ["onnx>=1.18", "onnxruntime>=1.20"]
+
+[project.scripts]
+roundaudit-onnx = "roundaudit_onnx:main"
+
+[tool.setuptools]
+package-dir = {"" = "python"}
+py-modules = ["roundaudit_onnx"]

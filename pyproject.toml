@@ -20,5 +20,5 @@ onnx = ["onnx>=1.18", "onnxruntime>=1.20"]
 roundaudit-onnx = "roundaudit_onnx:main"
 
 [tool.setuptools]
-package-dir = {"" = "python"}
+package-dir = {"" = "src"}
 py-modules = ["roundaudit_onnx"]

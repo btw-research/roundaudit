@@ -1,13 +1,14 @@
 # What a model scan covers
 
 Run `roundaudit-onnx model.onnx` on a trusted, valid ONNX model. The
-[scanner](python/roundaudit_onnx.py) reads bytes locally and reports JSON.
+[scanner](../src/roundaudit_onnx.py) reads bytes locally and reports JSON.
 It does not run the supplied graph. Use a flat inference graph without
 external tensors, sparse initializers, nested graphs, local functions,
 training metadata or quantization annotations. The scanner rejects these
 features and assumes valid shapes and types elsewhere.
 
-Only explicit `QLinearConv` and `QLinearMatMul` nodes count. Other operator
+Only explicit `QLinearConv` and `QLinearMatMul` nodes count. The scanner
+accepts the default domain (`""`) and `"ai.onnx"` for these nodes. Other operator
 types, including quantize/dequantize sequences and potential fusions,
 are outside the report. The scanner requires constant, non-overridable
 initializers for the weights and all three zero points. Activations and
@@ -26,7 +27,7 @@ paired along K. Ordinary convolution filters are flattened by height,
 width and input channel, in that order. Each row starts a new sequence of
 disjoint pairs. A leftover product always fits. Opposite signs cannot
 exceed the range. For like signs, setting both inputs to 255 attains the
-largest absolute sum. The [proof](formal/Reach/Pairs.lean) gives the
+largest absolute sum. The [proof](../formal/Reach/Pairs.lean) gives the
 exact condition under these assumptions. Real packing, activation
 constraints, clipping and offsets can change what reaches the output.
 
